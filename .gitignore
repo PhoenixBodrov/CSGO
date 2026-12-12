@@ -1,0 +1,6 @@
+dist/
+payload.zip
+verification/Universal*/
+verification/ReleaseCheck*/
+verification/Combined mode checks.json
+__pycache__/
