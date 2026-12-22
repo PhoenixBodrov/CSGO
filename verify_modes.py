@@ -108,7 +108,7 @@ def expect_mode(config, name):
             "mp_damage_vampiric_amount": "0.2", "mp_hostages_max": "1",
             "ammo_grenade_limit_default": "5", "ammo_grenade_limit_flashbang": "5",
             "ammo_grenade_limit_total": "30", "mp_weapons_allow_typecount": "5",
-            "mp_startmoney": "700" if banned else "450",
+            "mp_startmoney": "800" if banned else "500",
             "mp_" + human + "_default_grenades": "weapon_flashbang",
             "mp_" + bot + "_default_grenades": "0",
             "mp_" + bot + "_default_melee": "weapon_knife",
@@ -123,7 +123,7 @@ def expect_mode(config, name):
             "mp_roundtime_defuse": "22.25" if human == "ct" else "1",
             "mp_roundtime_hostage": "1" if human == "ct" else "22.25",
         }
-    expected.update({"host_timescale": "1", "mp_taser_recharge_time": "1", "mp_weapons_allow_rifles": "-1", "bot_controllable": "0", "mp_defuser_allocation": "1", "mp_anyone_can_pickup_c4": "1"})
+    expected.update({"host_timescale": "1", "mp_taser_recharge_time": "1", "mp_weapons_allow_rifles": "-1", "bot_controllable": "0", "mp_defuser_allocation": "1" if name=="fenix_mode_base" or banned else "0", "mp_anyone_can_pickup_c4": "1"})
     expected.update({"mp_damage_scale_ct_head": "10" if name == "fenix_mode_base" else "5", "mp_damage_scale_t_head": "10" if name == "fenix_mode_base" else "5"})
     for key, value in expected.items():
         assert actual.get(key) == value, (name, key, actual.get(key), value)
@@ -146,7 +146,7 @@ for selected in MODES:
     check(config.trace[before:].count("mp_restartgame 1") == 0, "NumPad 4 applies Base without restart after " + selected)
 check(config.binds["scancode74"] == config.binds["scancode92"], "Home applies Base only, like NumPad 4")
 check("scancode88" not in config.binds and "scancode76" not in config.binds and "fenix_mode_vanilla" not in config.aliases, "NumPad Enter and former vanilla shortcut are cleared; vanilla preset is removed")
-menu = ["[BASE]", "mode_base", "[HUMANS CT]", *list(console)[:4], "[HUMANS T]", *list(console)[4:]]
+menu = ["[BASE] base", "[HUMANS CT] ct ctr ctnp ctnpr ctpvp", "[HUMANS T] t tr tnp tnpr trpvp", "R = enemy respawn | NP = no pistols", "wick survival warfare boss siege", "check spike air airoff","ctpvp1 to ctpvp4 | trpvp1 to trpvp4"]
 for entry in ["mode_base", config.binds["scancode92"], config.binds["scancode74"], "mode_help", config.binds["scancode45"], *console]:
     cfg = Config()
     cfg.trace.clear()
@@ -168,7 +168,7 @@ for command, selected in console.items():
     check(not any(command in action or selected in action for action in config.binds.values()), command + " has no keyboard binding")
 check(config.binds["scancode86"] == "fenix_blood_tribute_revolver" and config.binds["scancode87"] == "fenix_blood_tribute_deagle" and config.binds["scancode45"] == "fenix_base_bots", "Main minus restores original difficulty cycle; tribute keys stay distinct")
 
-config.run('bot_eco_limit 0')
+config.run('eco_zero')
 config.run(config.binds['scancode45'])
 check(config.values['bot_difficulty'] == '3' and config.values['custom_bot_difficulty'] == '3' and config.values['bot_eco_limit'] == '0', 'First main minus emits diff3 while preserving a disabled economy threshold')
 config.run(config.binds['scancode45'])
@@ -235,10 +235,31 @@ for economy in economies:
     equipment = {k: v for k, v in config.values.items() if "default_" in k or k.startswith("bot_allow_") or k.startswith("mp_weapons_allow_")}
     config.run(economy)
     check(all(config.values[k] == v for k, v in equipment.items()), economy + " preserves weapon choices")
-    original = Config(BEFORE)
-    original.run(economy)
-    old_money = {k: v for k, v in original.values.items() if k.startswith("cash_") or k == "mp_startmoney"}
-    check(all(config.values.get(k) == v for k, v in old_money.items()), economy + " retains every original economic amount")
+    if economy.endswith("default"):
+        check(config.values["mp_startmoney"]=="800","Default starting cash")
+        continue
+    n=int(economy.split("_")[-2])
+    ct=n if economy.endswith("ct") else n*2.5
+    t=n if economy.endswith("_t") else n*2.5
+    amounts=dict(player_killed_enemy_default=50*n,player_killed_teammate=500*n,player_killed_hostage=-500*n,player_damage_hostage=-5*n,player_get_killed=0,player_respawn_amount=0,team_bonus_shorthanded=0,team_loser_bonus=100*(n-1),team_loser_bonus_consecutive_rounds=50*(n-1),team_winner_bonus_consecutive_rounds=0,team_per_dead_enemy=10*n,team_hostage_alive=0,team_elimination_bomb_map=300*n,team_elimination_hostage_map_ct=300*ct,team_elimination_hostage_map_t=300*t,player_bomb_planted=100*t,player_bomb_defused=150*ct,player_interact_with_hostage=100*ct,player_rescued_hostage=200*ct,team_hostage_interaction=50*ct,team_rescued_hostage=100*ct,team_planted_bomb_but_defused=100*t,team_terrorist_win_bomb=400*t,team_win_by_defusing_bomb=500*ct,team_win_by_time_running_out_bomb=250*ct,team_win_by_time_running_out_hostage=300*t,team_win_by_hostage_rescue=500*ct)
+    expected={"cash_"+k:int(v) for k,v in amounts.items()}
+    expected.update(cash_player_killed_enemy_factor=[0,.2,.4,.7,1][n],mp_startmoney=[0,200,500,800,1200][n],mp_maxmoney=[0,10000,16000,25000,40000][n],mp_defuser_allocation=[0,0,0,1,2][n],mp_free_armor=int(n==4),bot_eco_limit=n*500,mp_afterroundmoney=0,mp_teamcashawards=1,mp_playercashawards=1)
+    for k,v in expected.items():
+        check(float(config.values[k])==v,economy+" "+k)
+    pro= economy.split("_")[-1]
+    other="t" if pro=="ct" else "ct"
+    cfg=Config()
+    cfg.run("boss;"+("ctpvp" if pro=="ct" else "trpvp")+str(n))
+    check(all(float(cfg.values[k])==v for k,v in expected.items()),economy+" PvP rewards")
+    guns={"ct":"weapon_hkp2000","t":"weapon_glock"}
+    check(cfg.values["mp_"+pro+"_default_secondary"]==("0" if n<4 else guns[pro]),economy+" pro pistol")
+    check(cfg.values["mp_"+other+"_default_secondary"]==[None,guns[other],guns[other],"weapon_p250","weapon_fiveseven" if other=="ct" else "weapon_tec9"][n],economy+" beginner pistol")
+    for team,count in [(pro,[0,0,1,1,2][n]),(other,n-1)]:
+        check(cfg.values["mp_"+team+"_default_grenades"].count("weapon_")==count,economy+" grenades "+team)
+    cfg.run("eco_20;"+economy)
+    check(cfg.values["bot_eco_limit"]=="20000",economy+" manual threshold")
+    cfg.run("eco_auto")
+    check(cfg.values["bot_eco_limit"]==str(n*500),economy+" automatic threshold")
 
 for team in ["ct", "t"]:
     for variant in ["", "_no_pistols"]:
@@ -248,7 +269,7 @@ for team in ["ct", "t"]:
         normal.run(cmd)
         respawn.run(cmd + "_respawn_" + enemy)
         differences = {k for k in normal.values | respawn.values if normal.values.get(k) != respawn.values.get(k)}
-        check(differences == {"mp_respawn_on_death_" + enemy}, cmd + " differs only in the enemy respawn flag")
+        check(differences == {"mp_respawn_on_death_" + enemy}, cmd + " uses the enemy respawn flag and NumPad 3 balance")
 
 for selected in MODES[1:]:
     for action in ["exec fenix_off"]:
@@ -268,6 +289,59 @@ for name, body in config.aliases.items():
         first = command.strip().split()[0] if command.strip() else ""
         assert not first.startswith("fenix_") or first in config.aliases, (name, first)
 check(True, "All FENIX alias references resolve and alias names fit")
+
+shortcuts = dict(zip(["ct","ctr","ctnp","ctnpr","t","tr","tnp","tnpr"],console))
+challenges = dict(wick=("weapon_accuracy_nospread","1"), survival=("mp_damage_vampiric_amount","0"), warfare=("sv_hegrenade_damage_multiplier","2.1"), boss=("mp_damage_scale_t_body","0.35"), siege=("mp_ct_default_primary","weapon_mp9"))
+for key,old in shortcuts.items():
+    c,ref = Config(),Config()
+    c.run(key)
+    ref.run(old)
+    check(c.values == ref.values and c.aliases == ref.aliases, key+" preserves long form")
+    if key.endswith("r"):
+        ref = Config()
+        ref.run(old.split("_respawn")[0])
+        for _ in range(1 if key.startswith("ct") else 2):
+            ref.run(ref.binds["scancode91"])
+        check(c.values == ref.values and c.aliases == ref.aliases and c.values["cash_player_killed_teammate"]==("1500" if "np" in key else "1000"),key+" exact NumPad 3 parity")
+for dest in [*shortcuts,*challenges,"base"]:
+    target=Config()
+    target.run(dest)
+    if dest in challenges:
+        var,value=challenges[dest]
+        check(target.values[var]==value,dest+" signature")
+    for prev in [*shortcuts,*challenges,"base","air"]:
+        c=Config()
+        c.run(prev+";"+dest)
+        check(all(c.values.get(k)==v for k,v in target.values.items()) and not any(x.startswith("mp_restartgame") for x in c.trace),prev+" to "+dest+" consistent")
+c=Config()
+c.run("ctr")
+initial=dict(c.values)
+c.run("check;mode;spike")
+check(initial==c.values and "condump" in c.trace and not any(x.startswith("mp_restartgame") for x in c.trace),"Utilities preserve match")
+
+pvp_rules = dict(mp_roundtime="3", mp_roundtime_hostage="3", mp_roundtime_defuse="3", mp_c4timer="40", mp_respawn_on_death_ct="0", mp_respawn_on_death_t="0")
+reward = "cash_player_killed_teammate"
+for cmd, team in [("ctpvp","ct"), ("trpvp","t")]:
+    reference = Config()
+    reference.run(team)
+    expected = {**reference.values, **pvp_rules, reward:"1000", "mp_ct_default_grenades":"weapon_flashbang","mp_t_default_grenades":"weapon_flashbang"}
+    for prev in [*shortcuts,*challenges,"base","ctpvp","trpvp"]:
+        c = Config()
+        c.run(prev+";"+cmd)
+        check(all(c.values.get(k)==v for k,v in expected.items()) and not any(x.startswith("mp_restartgame") for x in c.trace),prev+" to "+cmd+" team setup and timers")
+    for idx, economy in enumerate(economies):
+        c = Config()
+        c.run(cmd+";"+economy)
+        amount = str(500*((idx+1)//2)) if idx else "-1000"
+        check(c.values[reward]==amount and all(c.values[k]==v for k,v in pvp_rules.items()),cmd+" retains timers at "+economy)
+        for step in range(3):
+            c.run(c.binds["scancode91"])
+            check(c.values[reward]==amount,economy+" survives side step "+str(step))
+c=Config()
+c.run("base")
+for value in [500,500,1000,1000,1500,1500,2000,2000,-1000]:
+    c.run(c.binds["scancode96"])
+    check(c.values[reward]==str(value),"NumPad 8 selects "+str(value))
 
 output = {"kind": "static CFG composition checks, not a live game test", "checks": len(results), "passed": results}
 (ROOT / "verification" / "Combined mode checks.json").write_text(json.dumps(output, ensure_ascii=False, indent=2), encoding="utf-8")

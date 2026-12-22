@@ -47,7 +47,7 @@ public static class Engine {
     public static readonly UTF8Encoding Utf8 = new UTF8Encoding(false);
     public static bool TestMode;
     public static Dictionary<string,byte[]> SelectedPayload;
-    public static string SelectedVersion = "3.4";
+    public static string SelectedVersion = "3.6";
     public static int LastChangedFiles;
     public static string Hash(byte[] bytes) { using (var h = SHA256.Create()) return BitConverter.ToString(h.ComputeHash(bytes)).Replace("-", ""); }
     public static void SafePath(string path) {
@@ -455,6 +455,12 @@ public static class Program {
             if (args.Length > 0 && args[0] == "--verify-release") {
                 var release = Updates.Check(); var payload = Updates.GetPackage(release);
                 File.WriteAllText(args[1],"{\"version\":\"" + release.Version + "\",\"files\":" + payload.Count + ",\"sha256\":\"" + release.Sha256 + "\"}");
+                return 0;
+            }
+            if (args.Length == 2 && args[0] == "--install-local") {
+                var localGames = Engine.GamesFromSteam(args[1]);
+                if (localGames.Count != 1) throw new IOException("Expected one CS2 installation.");
+                Engine.Install(localGames[0], (percent,status) => {}, Path.GetFullPath(args[1]));
                 return 0;
             }
             if (args.Length > 0 && args[0] == "--install") {

@@ -106,7 +106,7 @@ public static class Updates {
         return true;
     }
     public static PackRelease LocalFixture() {
-        return new PackRelease {Schema=1,Version="3.4",Files=Engine.Payload().Select(pair=>new ReleaseFile {
+        return new PackRelease {Schema=1,Version="3.6",Files=Engine.Payload().Select(pair=>new ReleaseFile {
             Name=Path.GetFileName(pair.Key),Sha256=Engine.Hash(pair.Value),Size=pair.Value.Length}).ToList()};
     }
 }

@@ -5,7 +5,7 @@ try {
     python verify_modes.py
     if ($LASTEXITCODE -ne 0) { throw 'Config verification failed' }
     & (Join-Path $PSScriptRoot 'build.ps1')
-    $testRoot = Join-Path $PSScriptRoot ('verification\ReleaseCheck' + [Guid]::NewGuid().ToString('N'))
+    $testRoot = Join-Path $PSScriptRoot ('dist\gf' + [Guid]::NewGuid().ToString('N').Substring(0,6))
     $process = Start-Process -FilePath (Join-Path $PSScriptRoot 'dist\GameAndFeelCS2Setup.exe') -ArgumentList @('--self-test', ('"' + $testRoot + '"')) -WindowStyle Hidden -PassThru -Wait
     if ($process.ExitCode -ne 0) { throw 'Installer verification failed' }
     python release_bundle.py --version $Version --tag $Tag

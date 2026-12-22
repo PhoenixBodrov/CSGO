@@ -24,10 +24,10 @@ public static class SelfTest {
     static void CheckUpdates(Dictionary<string,byte[]> payload) {
         var archive = Package(payload);
         var release = Updates.LocalFixture();
-        release.PackageUrl = "https://github.com/PhoenixBodrov/CSGO/releases/download/v3.4/GameAndFeelCS2Configs.zip";
+        release.PackageUrl = "https://github.com/PhoenixBodrov/CSGO/releases/download/v3.6/GameAndFeelCS2Configs.zip";
         release.Sha256 = Engine.Hash(archive);
         var manifest = Serialize(release);
-        Check(Updates.Parse(manifest).Version == "3.4", "Release manifest accepts the version from GitHub");
+        Check(Updates.Parse(manifest).Version == "3.6", "Release manifest accepts the version from GitHub");
         var fetch = Updates.Fetch;
         try {
             int calls = 0;
@@ -41,7 +41,7 @@ public static class SelfTest {
         } finally { Updates.Fetch = fetch; }
         foreach (var invalid in new[] {"version","url","hash","duplicate","path","size","schema"}) {
             var copy = Updates.Parse(manifest);
-            if (invalid == "version") copy.Version = "3.4\nInjected text";
+            if (invalid == "version") copy.Version = "3.6\nInjected text";
             if (invalid == "url") copy.PackageUrl = "https://example.com/GameAndFeelCS2Configs.zip";
             if (invalid == "hash") copy.Sha256 = "bad";
             if (invalid == "duplicate") copy.Files.Add(copy.Files[0]);
@@ -85,7 +85,7 @@ public static class SelfTest {
         Check(Engine.GamesFromSteam(lib).Count == 0,"User selection rejects a library folder without Steam.exe");
         File.WriteAllText(Path.Combine(lib,"steamapps","appmanifest_730.acf"),"\"AppState\" { \"installdir\" \"Counter-Strike Global Offensive\" }");
         Check(Engine.Resolve(steam).Single() == cfg,"App manifest discovery");
-        var payload = Engine.Payload(); Check(payload.Count == 14 && payload.ContainsKey(@"cfg\fenix_spike.cfg"),"Complete embedded version 3.4 payload with spike capture");
+        var payload = Engine.Payload(); Check(payload.Count == 14 && payload.ContainsKey(@"cfg\fenix_spike.cfg"),"Complete embedded version 3.6 payload with spike capture");
         CheckUpdates(payload);
         string core = Encoding.UTF8.GetString(payload[@"cfg\fenix_1.cfg"]);
         Check(core.Contains("alias \"eco_zero\" \"bot_eco_limit 0;") && core.Contains("alias \"eco_20\" \"bot_eco_limit 20000;") && core.Contains("alias \"eco_status\" \"bot_eco_limit\""),"Console bot economy aliases use native variables");
@@ -162,7 +162,7 @@ public static class SelfTest {
         var app = new Application();
         var window = new SetupWindow(false); window.Preview(Path.Combine(root,"installer preview.png"),steam);
         var future = Updates.LocalFixture(); future.Version = "9.9"; window.SetLatest(future);
-        Check(((System.Windows.Controls.TextBlock)((FrameworkElement)window.Content).FindName("VersionText")).Text == "CS2 Pack  9.9" && !SetupWindow.Layout.Contains("3.4"),"Universal installer displays the server version instead of a fixed pack version");
+        Check(((System.Windows.Controls.TextBlock)((FrameworkElement)window.Content).FindName("VersionText")).Text == "CS2 Pack  9.9" && !SetupWindow.Layout.Contains("3.6"),"Universal installer displays the server version instead of a fixed pack version");
         window.SetLatest(Updates.LocalFixture());
         var logUi = (FrameworkElement)window.Content;
         var logButton = (System.Windows.Controls.Button)logUi.FindName("OpenLogsButton");
@@ -194,9 +194,9 @@ public static class SelfTest {
         window.ReportInstalled(true);
         var ui = (FrameworkElement)window.Content;
         Check(((System.Windows.Controls.TextBlock)ui.FindName("Heading")).Text == "Patched" && ((System.Windows.Controls.Button)ui.FindName("InstallButton")).Content.ToString() == "Patched", "Successful patch has a distinct heading and button");
-        Check(!((System.Windows.Controls.Button)ui.FindName("InstallButton")).IsEnabled && ((System.Windows.Controls.TextBlock)ui.FindName("Message")).Text == "Version 3.4 configs written and verified.", "Completed patch remains visible and prevents another accidental click");
+        Check(!((System.Windows.Controls.Button)ui.FindName("InstallButton")).IsEnabled && ((System.Windows.Controls.TextBlock)ui.FindName("Message")).Text == "Version 3.6 configs written and verified.", "Completed patch remains visible and prevents another accidental click");
         selectedLogs.Clear(); window.SelectConsoleLog();
-        Check(logButton.IsEnabled && selectedLogs.SequenceEqual(new[] {consoleLog}) && ((System.Windows.Controls.TextBlock)ui.FindName("Heading")).Text == "Patched" && ((System.Windows.Controls.TextBlock)ui.FindName("Message")).Text == "Version 3.4 configs written and verified.", "Open logs stays available after patch completion and preserves success feedback");
+        Check(logButton.IsEnabled && selectedLogs.SequenceEqual(new[] {consoleLog}) && ((System.Windows.Controls.TextBlock)ui.FindName("Heading")).Text == "Patched" && ((System.Windows.Controls.TextBlock)ui.FindName("Message")).Text == "Version 3.6 configs written and verified.", "Open logs stays available after patch completion and preserves success feedback");
         window.Preview(Path.Combine(root,"patched preview.png"),steam);
         window.ReportInstalled(false);
         Check(((System.Windows.Controls.TextBlock)ui.FindName("Heading")).Text == "Installed", "Fresh installation reports Installed");
